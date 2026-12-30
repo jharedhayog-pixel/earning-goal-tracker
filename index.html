@@ -116,7 +116,7 @@ const fresh=()=>({name:'New goal',target:30000,start:today,end:iso(plus(now,182)
 let S,edit=null,view=new Date(now.getFullYear(),now.getMonth(),1),first=false;
 try{S=JSON.parse(localStorage.getItem(KEY));if(!S){const o=JSON.parse(localStorage.getItem('earn-goal-v1'));if(o)S={i:0,t:'',g:[{...fresh(),...o.g,e:o.e.map(e=>({...e,src:e.note,cat:'Other',rep:''}))}]}}}catch(x){}
 if(!S){S={i:0,t:'',g:[fresh()]};first=true}
-const G=()=>S.g[S.i],save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){$('nudge').textContent='Storage is full or blocked, so changes won’t be kept. Try a smaller picture.'}};
+const G=()=>S.g[S.i],save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));window.cloud&&window.cloud()}catch(x){$('nudge').textContent='Storage is full or blocked, so changes won’t be kept. Try a smaller picture.'}};
 function expand(list){const out=[];for(const e of list){let d=day(e.date),i=0;do{out.push({...e,date:iso(d),rep:''});i++;
 if(e.rep=='week')d=plus(day(e.date),7*i);else if(e.rep=='month'){const s=day(e.date);d=new Date(s.getFullYear(),s.getMonth()+i,1);d.setDate(Math.min(s.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}}while(e.rep&&d<=now)}
 return out}
@@ -227,4 +227,42 @@ $('mk').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select();navigator.
 $('rs').onclick=()=>{try{const n=JSON.parse($('bk').value);if(!n.g[n.i].e)throw 0;const old=JSON.stringify(S);S=n;save();load();toast('Backup restored',old)}catch(x){toast('That backup text isn’t valid')}};
 $('buy').oninput=draw;
 clear();chips();load();tab('home');if(first){$('welcome').hidden=false;step()}
-</script></body></html>
+</script><div id="auth" style="position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto">
+<section style="width:100%;max-width:380px"><h2 id="at">Log in</h2><form id="af">
+<label id="ul" hidden>Username<input id="au" maxlength="30" autocomplete="username" placeholder="e.g. maria123"></label>
+<label>Email<input id="ae" type="email" required autocomplete="email" placeholder="e.g. maria@gmail.com"></label>
+<label>Password<input id="ap" type="password" required minlength="6" placeholder="At least 6 characters"></label>
+<button class="main" id="ab">Log in</button></form>
+<p id="am" role="status">Loading…</p><button id="asw">Create an account</button> <button id="afg">Forgot password?</button></section></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(()=>{const msg=t=>$('am').textContent=t;
+if(!window.firebase||!firebase.auth||!firebase.firestore)return msg('Can’t reach the login service. Check your internet and reload.');
+firebase.initializeApp({apiKey:"AIzaSyAceEbnceMEnAUZlq71q_zLBbTnm4m-OqA",authDomain:"earning-goal-tracker.firebaseapp.com",projectId:"earning-goal-tracker",storageBucket:"earning-goal-tracker.firebasestorage.app",messagingSenderId:"395858300253",appId:"1:395858300253:web:e60300d3c2440d80d92cb4"});
+const auth=firebase.auth(),db=firebase.firestore(),OWN=KEY+'-owner',DIRTY=KEY+'-dirty';
+let signup=false,newName='',timer,ref;
+const push=()=>{const sent=JSON.stringify(S);return ref.set({data:sent}).then(()=>{if(sent==JSON.stringify(S))localStorage.removeItem(DIRTY)})};
+const fail=()=>toast('Couldn’t sync. Check your internet.');
+const mode=()=>{$('at').textContent=$('ab').textContent=signup?'Sign up':'Log in';$('ul').hidden=!signup;$('au').required=signup;$('afg').hidden=signup;$('asw').textContent=signup?'I already have an account':'Create an account';msg('')};
+$('asw').onclick=()=>{signup=!signup;mode()};
+const why=e=>({'auth/email-already-in-use':'That email already has an account. Log in instead.','auth/invalid-credential':'Wrong email or password.','auth/invalid-email':'Enter a valid email.','auth/weak-password':'Use at least 6 characters.','auth/network-request-failed':'No internet connection.','auth/too-many-requests':'Too many tries. Wait a while, then try again.'})[e.code]||'Something went wrong ('+(e.code||e.message)+').';
+$('af').onsubmit=async ev=>{ev.preventDefault();const em=$('ae').value.trim(),pw=$('ap').value;msg('Please wait…');
+try{if(signup){newName=$('au').value.trim();if(!newName)return msg('Enter a username.');const c=await auth.createUserWithEmailAndPassword(em,pw);await c.user.updateProfile({displayName:newName})}else await auth.signInWithEmailAndPassword(em,pw)}catch(e){msg(why(e))}};
+$('afg').onclick=()=>{const em=$('ae').value.trim();if(!em)return msg('Type your email first.');auth.sendPasswordResetEmail(em).then(()=>msg('If that email has an account, a reset link is on its way. Check spam too.'),e=>msg(why(e)))};
+const out=document.createElement('section');out.innerHTML='<h2>Account</h2><p id="who"></p><button id="lo">Log out</button>';document.querySelector('[data-p=goals]').append(out);
+let force=false;
+$('lo').onclick=async()=>{clearTimeout(timer);if(!force){try{await Promise.race([push(),new Promise((_,no)=>setTimeout(no,6000))])}catch(e){force=true;return toast('Not synced yet. Tap Log out again to lose unsynced changes.')}}
+window.cloud=null;for(const k of[KEY,OWN,DIRTY,'earn-goal-v1'])localStorage.removeItem(k);await auth.signOut();location.reload()};
+auth.onAuthStateChanged(async u=>{if(!u){$('auth').style.display='grid';mode();return}
+msg('Loading your records…');ref=db.collection('users').doc(u.uid);
+try{const doc=await ref.get({source:'server'}),owner=localStorage.getItem(OWN),mine=owner==u.uid;
+if(owner&&!mine){S={i:0,t:'',g:[fresh()]};localStorage.removeItem(DIRTY)}
+if(doc.exists&&!(mine&&localStorage.getItem(DIRTY))){S=JSON.parse(doc.data().data);$('welcome').hidden=true}
+S.user=S.user||u.displayName||newName;localStorage.setItem(OWN,u.uid);
+window.cloud=()=>{localStorage.setItem(DIRTY,'1');clearTimeout(timer);timer=setTimeout(()=>push().catch(fail),800)};
+save();load();$('who').textContent=(S.user||'User')+', '+u.email;document.querySelector('header span').textContent='Hi, '+(S.user||'there');$('auth').style.display='none'}
+catch(e){msg('Couldn’t load your records ('+(e.code||e.message)+'). Check your internet and database rules, then reload.')}})})();
+</script>
+</body></html>

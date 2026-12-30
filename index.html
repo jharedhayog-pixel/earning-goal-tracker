@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earning goal tracker</title>
+<meta name="claude:search" content="A money goal tracker with several goals. Log income and expenses, see daily, weekly or monthly targets, streaks, charts and a calendar. Has a coin jar, confetti, themes and bottom tabs.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5f0;--card:#fff;--ink:#10342a;--line:#c5d9cd;--go:#0d7a55;--coin:#f2b622;--bad:#c0392f;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root[data-t=ocean]{--bg:#eaf3fb;--ink:#0d2c4a;--line:#c2d8ec;--go:#1666b0}
+:root[data-t=pink]{--bg:#fdeef4;--ink:#4a1430;--line:#f1c6d8;--go:#b72a68}
+:root[data-d="1"]{--bg:#0e1614;--card:#18241f;--ink:#eaf4ef;--line:#30463c;--go:#4fd1a0;--bad:#ff8b7e;color-scheme:dark}
+:root[data-d="1"][data-t=ocean]{--go:#6cb6ff}:root[data-d="1"][data-t=pink]{--go:#ff8fbe}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.15rem}
+::placeholder{color:var(--ink);opacity:.5}small{display:block;opacity:.75}input,select{min-height:44px}button{min-height:40px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px 14px 130px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+h2{font-size:1.05rem;margin:0 0 10px}.big{font-size:2.3rem;font-weight:800;line-height:1.1}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;max-width:100%}
+label{display:block;margin-bottom:10px;font-size:.9rem}label>input,label>select{width:100%}
+button{cursor:pointer}.main{background:var(--go);color:var(--card);border:0;font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none}nav .on{background:var(--go);color:var(--card)}
+#fab{position:fixed;right:18px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:var(--coin);color:#10342a;font-size:2rem;border:0;padding:0}
+.jar{width:150px;height:190px;margin:12px auto;border:4px solid var(--ink);border-radius:14px 14px 44px 44px;position:relative;overflow:hidden}
+.jar i{position:absolute;bottom:0;left:0;right:0;background:var(--coin);transition:height 1s}
+.jar b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.8rem;text-shadow:0 0 6px var(--card),0 0 6px var(--card)}
+.fall{position:absolute;top:-24px;width:22px;height:22px;border-radius:50%;background:var(--coin);border:2px solid #a97700;animation:f .9s ease-in forwards}
+@keyframes f{to{top:170px}}
+.conf{position:fixed;top:-12px;width:9px;height:14px;animation:c 2.2s linear forwards;z-index:9;pointer-events:none}
+@keyframes c{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.fall,.conf{display:none}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.85rem}
+.cal div{border:1px solid var(--line);border-radius:8px;min-height:40px}
+.bar{display:flex;align-items:end;gap:6px;height:110px}.bar div{flex:1;text-align:center;font-size:.7rem}.bar i{display:block;background:var(--go);border-radius:5px 5px 0 0}
+#donut{width:120px;height:120px;border-radius:50%;margin:8px auto;mask:radial-gradient(transparent 38px,#000 39px);-webkit-mask:radial-gradient(transparent 38px,#000 39px)}
+img{max-width:100%;border-radius:12px;max-height:180px;object-fit:cover;width:100%}
+#welcome{position:fixed;inset:0;background:var(--bg);z-index:8;display:grid;place-items:center;padding:20px}
+[hidden]{display:none!important}
+details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{cursor:pointer;padding:12px 0;font-weight:700}details p{margin:0 0 10px}
+body{font-family:"Space Grotesk",system-ui,sans-serif;background:radial-gradient(60% 40% at 15% 0,color-mix(in srgb,var(--go) 22%,transparent),transparent),radial-gradient(50% 35% at 100% 30%,color-mix(in srgb,#6d5cff 16%,transparent),transparent),var(--bg);background-attachment:fixed}
+section,details{background:color-mix(in srgb,var(--card) 78%,transparent);backdrop-filter:blur(14px);border-color:color-mix(in srgb,var(--go) 30%,transparent);border-radius:22px}
+section{padding:20px;box-shadow:0 10px 30px color-mix(in srgb,var(--go) 9%,transparent)}
+input,select,button{border-radius:14px;border-color:color-mix(in srgb,var(--go) 28%,transparent)}
+input:focus,select:focus{outline:2px solid var(--go);box-shadow:0 0 16px color-mix(in srgb,var(--go) 40%,transparent)}
+.main,nav .on{background:linear-gradient(110deg,var(--go),color-mix(in srgb,var(--go) 60%,#6d5cff));color:var(--card);box-shadow:0 0 18px color-mix(in srgb,var(--go) 40%,transparent)}
+.big{font-size:2.7rem;letter-spacing:-.03em}
+.jar{border:2px solid var(--go);box-shadow:0 0 28px color-mix(in srgb,var(--go) 40%,transparent),inset 0 0 20px color-mix(in srgb,var(--go) 20%,transparent)}
+.jar i{background:linear-gradient(to top,var(--go),#3fe0d0)}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:612px;margin:auto;padding:6px;border:1px solid color-mix(in srgb,var(--go) 30%,transparent);border-radius:20px;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(14px)}
+#fab{bottom:calc(86px + env(safe-area-inset-bottom,0px));box-shadow:0 0 22px var(--coin)}
+textarea{width:100%;font:inherit;background:var(--bg);color:var(--ink);border-radius:14px;padding:10px}section{box-shadow:none}#quick button,#chips button{margin:6px 0}nav button{font-size:.75rem;line-height:1.3}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(160px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:7;display:flex;justify-content:space-between;align-items:center}
+</style></head><body>
+<main>
+<header><span>Earning goal tracker</span><button id="dark"></button></header>
+<div data-p="home">
+<details><summary>ⓘ What am I seeing?</summary><p><b>Big amount:</b> How much to keep each week or month to reach your goal on time.</p><p><b>Jar:</b> How much of your goal you have saved.</p><p><b>On track or behind:</b> Compares your savings with where you should be today.</p><p><b>Streak:</b> Full weeks in a row that you hit your weekly target.</p><p><b>Today:</b> What you can spend or what moved today.</p><p><b>Quick buttons:</b> Repeat your last amount in one tap.</p><p><b>Insights tab:</b> Weekly review, charts and what-if tools.</p></details>
+<section style="text-align:center"><img id="pic" alt="Your goal" hidden><div id="name"></div><div class="big" id="need"></div><div id="daily"></div><div class="jar" id="jar"><i id="fill"></i><b id="pct"></b></div><b id="status"></b><div id="nudge"></div></section>
+<section id="stu" hidden><h2>My allowance plan</h2><div id="plan"></div></section>
+<section><h2>Today</h2><div id="todayc"></div><div id="quick"></div></section>
+<section id="upc" hidden><h2>Upcoming</h2><div id="upl"></div></section>
+</div>
+<div data-p="more" hidden>
+<section><h2>Weekly review</h2><div id="review"></div></section>
+<section><h2>Can I buy this?</h2><input id="buy" type="number" min="1" placeholder="Price, e.g. 300" aria-label="Price"><div id="buyout"></div></section>
+<section><h2>This month</h2><div id="sum"></div></section>
+<section><h2>Income, last 6 weeks</h2><div class="bar" id="bars"></div></section>
+<section><h2>Income sources</h2><div id="src"></div></section>
+<section><h2>Expenses by category</h2><div id="donut"></div><div id="cats"></div></section>
+<section><h2>What if I keep this much a week?</h2><input id="what" type="number" min="1" placeholder="e.g. 500" aria-label="Weekly amount"> <div id="wout"></div></section>
+</div>
+<div data-p="add" hidden><details><summary>ⓘ How do I fill this in?</summary><p><b>Add tab:</b> Record money you received or spent.</p><p><b>Type:</b> Income is money received. Expense is money spent.</p><p><b>Amount:</b> How much, in pesos.</p><p><b>Date:</b> The day it happened.</p><p><b>Income source:</b> Where the money came from, such as allowance or salary.</p><p><b>Category:</b> What you spent it on, such as food or transport.</p><p><b>Note:</b> Any extra detail. You can leave it blank.</p><p><b>Example:</b> Add a ₱500 allowance as Income and ₱60 lunch as Expense. ₱440 counts toward your goal.</p></details>
+<section><h2 id="addh">Add entry</h2><form id="add">
+<label>Type<select name="type"><option value="1">Income</option><option value="-1">Expense</option></select></label>
+<label>Amount (₱)<input name="amt" type="number" inputmode="decimal" min="0.01" step="any" required placeholder="e.g. 150"><small>Numbers only, in pesos</small></label>
+<label>Date<input name="date" type="date" required><small>The day you got or spent it</small></label>
+<label id="srcl">Income source<input name="src" list="srcs" placeholder="e.g. Allowance, salary, tutoring"><small>Where the money came from</small><datalist id="srcs"><option>Allowance<option>Salary<option>Side job<option>Gift<option>Selling</datalist></label>
+<div id="chips"></div><label id="catl">Category<select name="cat"><option>Food</option><option>Transport</option><option>Load and internet</option><option>Bills</option><option>Other</option></select></label>
+<label>Note (optional)<input name="note" placeholder="e.g. Lunch at the canteen"></label>
+<button class="main">Save entry</button></form></section></div>
+<div data-p="hist" hidden>
+<details><summary>ⓘ How do I use History?</summary><p><b>Calendar:</b> A + means money came in that day. A − means money was spent.</p><p><b>Search:</b> Find an entry by date, source, category or note.</p><p><b>Edit and Delete:</b> Fix or remove an entry.</p><p><b>Export spreadsheet:</b> Saves your records as a file. It works in the downloaded version only.</p></details>
+<section><h2><button id="prev" aria-label="Previous month">‹</button> <span id="mon"></span> <button id="next" aria-label="Next month">›</button></h2><div class="cal" id="cal"></div></section>
+<section><h2>Entries</h2><input id="find" placeholder="Search, e.g. allowance or food" aria-label="Search entries"> <button id="csv">Export spreadsheet</button><div id="list"></div></section></div>
+<div data-p="goals" hidden>
+<details><summary>ⓘ How do I set a goal?</summary><p><b>My goals:</b> Tap a goal to switch to it, or make a new one.</p><p><b>I am:</b> Choose work or student. Students also enter their allowance.</p><p><b>Amount and dates:</b> How much you need, when you start and your deadline.</p><p><b>Show target:</b> See your target per week or per month.</p><p><b>Work or school days:</b> Used to work out your daily amount.</p><p><b>Picture and theme:</b> Add a photo of your goal and pick a color.</p><p><b>Save goal:</b> Tap this to keep your changes.</p></details>
+<section><h2>My goals</h2><div id="goals"></div><button id="newg">New goal</button></section>
+<section><h2>Goal details</h2><form id="goal">
+<label>I am<select name="who"><option value="">Earning from work</option><option value="student">A student saving from allowance</option></select></label>
+<div id="al"><label>Allowance (₱)<input name="allow" type="number" min="0" placeholder="e.g. 500"></label><label>I get it<select name="often"><option value="day">Every school day</option><option value="week">Every week</option><option value="month">Every month</option></select></label></div>
+<label>Name<input name="name" required placeholder="e.g. New phone"></label><label>Amount (₱)<input name="target" type="number" min="1" required placeholder="e.g. 15000"></label>
+<label>Start<input name="start" type="date" required></label><label>Deadline<input name="end" type="date" max="2100-12-31" required></label>
+<label>Money you already saved (₱)<input name="have" type="number" min="0" placeholder="e.g. 1000"></label>
+<label>Show target<select name="per"><option value="week">Every week</option><option value="month">Every month</option></select></label>
+<label><span id="wdl">Work days a week</span><input name="wd" type="number" min="1" max="7" required></label>
+<label>Goal picture<input id="photo" type="file" accept="image/*"></label>
+<button class="main">Save goal</button></form></section>
+<section><h2>Manage this goal</h2><button id="arch">Archive</button> <button id="delg">Delete</button></section>
+<section><h2>Move money</h2><select id="mto" aria-label="Move to goal"></select> <input id="mamt" type="number" min="1" placeholder="Amount, e.g. 200" aria-label="Amount to move"> <button id="move">Move</button></section>
+<section><h2>Backup and restore</h2><textarea id="bk" rows="3" placeholder="Tap Make backup and keep the text safe. To restore, paste it here." aria-label="Backup text"></textarea><button id="mk">Make backup</button> <button id="rs">Restore</button></section>
+<section><h2>Theme</h2><select id="theme" aria-label="Theme"><option value="">Money green</option><option value="ocean">Ocean blue</option><option value="pink">Pink</option></select></section></div>
+</main>
+<button id="fab" aria-label="Quick add">+</button>
+<div id="toast" role="status" hidden><span></span> <button>Undo</button></div>
+<nav><button data-t="home">🏠<br>Home</button><button data-t="add">➕<br>Add</button><button data-t="more">📊<br>Insights</button><button data-t="hist">🗓️<br>History</button><button data-t="goals">🎯<br>Goals</button></nav>
+<div id="welcome" hidden><section><h2 id="wt"></h2><form id="wf"><input id="wi" required placeholder="Type your answer"> <button class="main">Next</button></form></section></div>
+<script>
+const $=id=>document.getElementById(id),KEY='earn-goal-v2',DAY=864e5;
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),day=s=>new Date(s+'T00:00');
+const money=n=>(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=iso(new Date()),now=day(today),plus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fresh=()=>({name:'New goal',target:30000,start:today,end:iso(plus(now,182)),per:'week',wd:5,pic:'',e:[]});
+let S,edit=null,view=new Date(now.getFullYear(),now.getMonth(),1),first=false;
+try{S=JSON.parse(localStorage.getItem(KEY));if(!S){const o=JSON.parse(localStorage.getItem('earn-goal-v1'));if(o)S={i:0,t:'',g:[{...fresh(),...o.g,e:o.e.map(e=>({...e,src:e.note,cat:'Other',rep:''}))}]}}}catch(x){}
+if(!S){S={i:0,t:'',g:[fresh()]};first=true}
+const G=()=>S.g[S.i],save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){$('nudge').textContent='Storage is full or blocked, so changes won’t be kept. Try a smaller picture.'}};
+function expand(list){const out=[];for(const e of list){let d=day(e.date),i=0;do{out.push({...e,date:iso(d),rep:''});i++;
+if(e.rep=='week')d=plus(day(e.date),7*i);else if(e.rep=='month'){const s=day(e.date);d=new Date(s.getFullYear(),s.getMonth()+i,1);d.setDate(Math.min(s.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}}while(e.rep&&d<=now)}
+return out}
+S.g.forEach(g=>{if(g.e.some(e=>e.rep))g.e=expand(g.e)});
+const all=()=>G().e.map(e=>({...e,o:e})).sort((a,b)=>b.date.localeCompare(a.date));
+const total=(a,f)=>a.filter(f).reduce((t,e)=>t+e.amt,0),net=a=>a.reduce((t,e)=>t+e.amt*e.type,0);
+const group=(a,k)=>Object.entries(a.reduce((m,e)=>(m[e[k]||'Other']=(m[e[k]||'Other']||0)+e.amt,m),{})).sort((a,b)=>b[1]-a[1]);
+const rows=a=>a.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join('')||'Nothing yet.';
+function draw(){
+const g=G(),a=all(),past=a.filter(e=>e.date<=today),kept=net(past)+(+g.have||0),left=Math.max(0,g.target-kept);
+const days=Math.round((day(g.end)-now)/DAY),len=g.per=='week'?7:30.44,p=Math.max(0,Math.min(100,kept/g.target*100));
+if(S.t=='dark'){S.t='';S.dk=true}const dk=S.dk??matchMedia('(prefers-color-scheme:dark)').matches;
+document.documentElement.dataset.t=S.t;document.documentElement.dataset.d=dk?1:0;$('dark').textContent=dk?'☀️ Light':'🌙 Dark';
+$('stu').hidden=!g.who;if(g.who){const al=+g.allow||0,wk=g.often=='day'?al*g.wd:g.often=='month'?al*12/52:al,need=left/Math.max(1,days/7),free=wk-need;
+$('plan').innerHTML=!al?'Add your allowance in Goals to see your plan.':!left?'Goal reached. Nice saving!':!(days>0)?'Pick a new deadline in Goals.':rows([['Allowance a week',wk],['Save a week',need]])+(free>=0?`You can spend up to <b>${money(free/g.wd)}</b> per school day.<small>Log your allowance and spending. What’s left counts as savings.</small>`:'Your allowance isn’t enough for this deadline. Try a later date or a smaller goal.')}
+$('theme').value=S.t;
+$('name').textContent=`${g.name}: ${money(kept)} of ${money(g.target)}`;
+$('need').textContent=!left?'Goal reached':isNaN(days)?'Set a deadline':days<=0?money(left)+' short':money(left/Math.max(1,Math.ceil(days/len-.05)))+' a '+g.per;
+$('daily').textContent=left&&days>0?`${money(left/Math.max(1,Math.round(days*g.wd/7)))} per ${g.who?'school':'work'} day, ${days} days left`:'';
+const span=Math.max(1,day(g.end)-day(g.start)),due=g.target*Math.max(0,Math.min(1,(now-day(g.start))/span));
+const bad=left&&(days<=0||kept<due-1);$('status').textContent=!left?'You did it!':isNaN(days)?'Open Goals, fix the deadline and tap Save goal.':days<=0?'Deadline reached. Pick a new date.':bad?'Behind by '+money(due-kept):'On track';$('status').style.color=bad?'var(--bad)':'var(--go)';
+const weekly=g.target/Math.max(1,span/DAY/7);let streak=0;
+for(let w=Math.floor((now-day(g.start))/DAY/7)-1;w>=0;w--){const s=iso(plus(day(g.start),w*7)),t=iso(plus(day(g.start),w*7+7));if(net(a.filter(e=>e.date>=s&&e.date<t))<weekly)break;streak++}
+const last=past[0]?Math.round((now-day(past[0].date))/DAY):null;
+$('nudge').textContent=`Streak: ${streak} week${streak==1?'':'s'}. `+(last===null?'Tap + to log your first entry.':last>=3?`Reminder: nothing logged for ${last} days.`:'');
+$('fill').style.height=p+'%';$('pct').textContent=Math.floor(p)+'%';$('pic').hidden=!g.pic;if(g.pic)$('pic').src=g.pic;
+const m=past.filter(e=>!e.mv&&e.date.slice(0,7)==today.slice(0,7)),inc=total(m,e=>e.type>0),out=total(m,e=>e.type<0),wk={};
+m.filter(e=>e.type>0).forEach(e=>{const k=Math.ceil(+e.date.slice(8)/7);wk[k]=(wk[k]||0)+e.amt});
+const best=Object.entries(wk).sort((a,b)=>b[1]-a[1])[0];
+$('sum').innerHTML=rows([['Earned',inc],['Spent',out],['Kept',inc-out]])+(best?`Best week: week ${best[0]}, ${money(best[1])}`:'');
+const weeks=[5,4,3,2,1,0].map(i=>{const s=iso(plus(now,-7*i-6)),t=iso(plus(now,-7*i));return[s.slice(5),total(past,e=>!e.mv&&e.type>0&&e.date>=s&&e.date<=t)]}),max=Math.max(1,...weeks.map(w=>w[1]));
+$('bars').innerHTML=weeks.map(([d,v])=>`<div title="${money(v)}"><i style="height:${v/max*85}px"></i>${d}</div>`).join('');
+$('src').innerHTML=rows(group(past.filter(e=>!e.mv&&e.type>0),'src'));
+const cats=group(past.filter(e=>!e.mv&&e.type<0),'cat'),sum=cats.reduce((t,c)=>t+c[1],0),col=['#0d7a55','#f2b622','#c0392f','#1666b0','#8e5bb5'];let at=0;
+$('donut').style.background=sum?`conic-gradient(${cats.map(([k,v],i)=>`${col[i%5]} ${at}% ${at+=v/sum*100}%`)})`:'var(--line)';
+$('cats').innerHTML=rows(cats).replace(/<span>/g,()=>'<span>● ');$('cats').querySelectorAll('span').forEach((s,i)=>s.style.color=col[i%5]);
+const w=+$('what').value,d=plus(now,Math.ceil(left/w)*7);
+$('wout').textContent=!(w>0)?'Enter an amount to see your finish date.':!left?'Already reached.':left/w>5000?'That would take too long.':'You’d finish around '+d.toLocaleDateString('en-PH',{dateStyle:'long'});
+$('mon').textContent=view.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
+const y=view.getFullYear(),mo=view.getMonth();let c=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<b>${x}</b>`).join('')+'<span></span>'.repeat(view.getDay());
+for(let i=1;i<=new Date(y,mo+1,0).getDate();i++){const k=iso(new Date(y,mo,i)),x=a.filter(e=>e.date==k);c+=`<div>${i}<br>${x.some(e=>e.type>0)?'<b style="color:var(--go)">+</b>':''}${x.some(e=>e.type<0)?'<b style="color:var(--bad)">−</b>':''}</div>`}
+$('cal').innerHTML=c;
+const q=$('find').value.toLowerCase(),L=$('list');L.textContent='';
+for(const e of a){const text=`${e.date} ${e.type>0?e.src||'Income':e.cat}${e.note?', '+e.note:''} ${e.type>0?'+':'−'}${money(e.amt)}`;if(!text.toLowerCase().includes(q))continue;
+const r=document.createElement('div');r.className='row';r.innerHTML=`<span>${esc(text)}</span><span><button>Edit</button> <button>Delete</button></span>`;
+const[b,x]=r.querySelectorAll('button');b.hidden=!!e.mv;
+b.onclick=()=>{edit=e.o;const f=$('add').elements;for(const k of['type','amt','date','src','cat','note'])f[k].value=e.o[k]||'';kind();$('addh').textContent='Edit entry';tab('add')};
+x.onclick=()=>{const old=JSON.stringify(S);if(e.mv)S.g.forEach(z=>z.e=z.e.filter(y=>y.mv!=e.mv));else g.e.splice(g.e.indexOf(e.o),1);edit=null;save();draw();toast('Entry deleted',old)};L.append(r)}
+if(!L.children.length)L.textContent='No entries found.';
+const gl=$('goals');gl.textContent='';S.g.forEach((x,i)=>{const b=document.createElement('button');b.textContent=(x.arch?'📦 ':'🎯 ')+x.name;if(i==S.i)b.className='main';b.onclick=()=>{x.arch=false;S.i=i;edit=null;save();load()};gl.append(b,' ')});
+extra(g,a,past,left,days);
+}
+const student=()=>{const on=!!$('goal').elements.who.value;$('al').hidden=!on;$('wdl').textContent=on?'School days a week':'Work days a week'};
+function load(){const f=$('goal').elements;for(const k of['name','target','start','end','per','wd','have','who','allow','often'])f[k].value=G()[k]||(k=='often'?'week':'');student();$('photo').value='';draw()}
+function tab(t){document.querySelectorAll('[data-p]').forEach(x=>x.hidden=x.dataset.p!=t);document.querySelectorAll('nav button').forEach(x=>x.className=x.dataset.t==t?'on':'');$('fab').hidden=t=='add';scrollTo(0,0)}
+const kind=()=>{const inc=$('add').elements.type.value=='1';$('srcl').hidden=!inc;$('catl').hidden=inc};
+const clear=()=>{edit=null;setTimeout(chips);$('add').reset();$('add').elements.date.value=today;$('addh').textContent='Add entry';kind()};
+function party(){for(let i=0;i<80;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${i*47},85%,55%);animation-delay:${Math.random()}s`;document.body.append(c);setTimeout(()=>c.remove(),3500)}}
+function coins(){for(let i=0;i<6;i++){const c=document.createElement('span');c.className='fall';c.style.cssText=`left:${10+i*19}px;animation-delay:${i*.12}s`;$('jar').append(c);setTimeout(()=>c.remove(),1800)}}
+const level=()=>Math.min(4,Math.floor((net(all().filter(e=>e.date<=today))+(+G().have||0))/G().target*4));
+$('add').onsubmit=ev=>{ev.preventDefault();const f=ev.target.elements,e={},before=level();for(const k of['type','amt','date','src','cat','note'])e[k]=f[k].value;e.type=+e.type;e.amt=+e.amt;
+if(edit)Object.assign(edit,e);else G().e.push(e);save();clear();draw();tab('home');toast(e.date>today?'Saved. This will count on '+nice(e.date):money(e.amt)+' saved to '+(e.type>0?e.src||'Income':e.cat));if(e.type>0)coins();if(level()>before)party()};
+$('goal').onsubmit=ev=>{ev.preventDefault();const f=ev.target.elements;if(f.end.value<=f.start.value){f.end.setCustomValidity('Choose a date after the start.');f.end.reportValidity();return}
+for(const k of['name','target','start','end','per','wd','have','who','allow','often'])G()[k]=f[k].value;G().target=+G().target;save();draw();tab('home')};
+$('goal').elements.end.oninput=e=>e.target.setCustomValidity('');
+$('photo').onchange=ev=>{const file=ev.target.files[0];if(!file)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,600/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);G().pic=c.toDataURL('image/jpeg',.7);save();draw()};const r=new FileReader();r.onload=()=>im.src=r.result;r.readAsDataURL(file)};
+$('newg').onclick=()=>{S.g.push(fresh());S.i=S.g.length-1;save();load()};
+$('csv').onclick=()=>{const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const t='Date,Type,Amount,Source or category\n'+all().map(e=>[e.date,e.type>0?'Income':'Expense',e.amt,e.type>0?e.src:e.cat].map(q).join()).join('\n');const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));l.download='earnings.csv';l.click()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{clear();tab(b.dataset.t)});
+$('goal').elements.who.onchange=student;$('dark').onclick=()=>{S.dk=document.documentElement.dataset.d!='1';save();draw()};$('fab').onclick=()=>{clear();tab('add')};$('add').elements.type.onchange=kind;
+$('theme').onchange=e=>{S.t=e.target.value;save();draw()};$('what').oninput=$('find').oninput=draw;
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);draw()};$('next').onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
+const steps=[['name','What are you saving for?','text'],['target','How much do you need (₱)?','number'],['end','When do you need it?','date']];let n=0;
+const step=()=>{const[,t,type]=steps[n];$('wt').textContent=t;$('wi').type=type;$('wi').value='';$('wi').min=type=='number'?1:type=='date'?iso(plus(now,1)):'';$('wi').max=type=='date'?'2100-12-31':''};
+$('wf').onsubmit=e=>{e.preventDefault();const k=steps[n][0];G()[k]=k=='target'?+$('wi').value:$('wi').value;if(++n<3)step();else{$('welcome').hidden=true;save();load()}};
+const nice=d=>day(d).toLocaleDateString('en-PH',{month:'short',day:'numeric'});
+let undo=null,timer;
+function toast(t,old){undo=old||null;const b=$('toast');b.hidden=false;b.firstChild.textContent=t;b.lastChild.hidden=!old;clearTimeout(timer);timer=setTimeout(()=>b.hidden=true,6000)}
+$('toast').lastChild.onclick=()=>{S=JSON.parse(undo);save();load();$('toast').hidden=true};
+const ICON={Food:'🍚',Transport:'🚌','Load and internet':'📶',Bills:'🧾',Other:'📦'};
+for(const k in ICON){const b=document.createElement('button');b.type='button';b.textContent=ICON[k]+' '+k;b.onclick=()=>{$('add').elements.cat.value=k;chips()};$('chips').append(b,' ')}
+function chips(){const f=$('add').elements;$('chips').hidden=f.type.value=='1';$('catl').hidden=true;[...$('chips').children].forEach(b=>b.className=b.textContent.endsWith(f.cat.value)?'main':'')}
+$('add').elements.type.addEventListener('change',chips);
+const QUICK=[['💵 Allowance',1,'Allowance',''],['🍚 Lunch',-1,'','Food'],['🚌 Fare',-1,'','Transport']];
+for(const[label,type,src,cat]of QUICK){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{const last=all().find(e=>!e.mv&&e.type==type&&(type>0?e.src==src:e.cat==cat));
+if(!last){clear();const f=$('add').elements;f.type.value=type;f.src.value=src;if(cat)f.cat.value=cat;kind();chips();tab('add');return}
+const old=JSON.stringify(S);G().e.push({type,amt:last.amt,date:today,src,cat,note:''});save();draw();toast(money(last.amt)+' added: '+label,old)};$('quick').append(b,' ')}
+function extra(g,a,past,left,days){
+const spent=total(a,e=>!e.mv&&e.type<0&&e.date==today),got=total(a,e=>!e.mv&&e.type>0&&e.date==today);
+const al=+g.allow||0,wk=g.often=='day'?al*g.wd:g.often=='month'?al*12/52:al,can=(wk-left/Math.max(1,days/7))/g.wd-spent;
+let n=0;const ns=g.ns||[],clean=d=>ns.includes(d)&&!a.some(e=>!e.mv&&e.type<0&&e.date==d);for(let d=clean(today)?now:plus(now,-1);clean(iso(d));d=plus(d,-1))n++;
+$('todayc').innerHTML=(!a.length?'Tap + to add your first entry.':g.who&&al&&left&&days>0?(can>=0?`You can still spend <b>${money(can)}</b> today.`:`You’re <b>${money(-can)}</b> over today’s limit.`):`In today: <b>${money(got)}</b>. Out: <b>${money(spent)}</b>.`)+`<div>No-spend streak: ${n} day${n==1?'':'s'}</div>`+(spent?'':'<button id="nsb">Mark a no-spend day</button>');
+if($('nsb'))$('nsb').onclick=()=>{g.ns=[...new Set([...ns,today])];save();draw()};
+const up=a.filter(e=>e.date>today).reverse();$('upc').hidden=!up.length;$('upl').innerHTML=rows(up.map(e=>[nice(e.date)+', '+(e.type>0?e.src||'Income':e.cat),e.amt*e.type]));
+const from=iso(plus(now,-6)),w=past.filter(e=>!e.mv&&e.date>=from),inc=total(w,e=>e.type>0),out=total(w,e=>e.type<0),top=group(w.filter(e=>e.type<0),'cat')[0];
+$('review').innerHTML=w.length?rows([['In',inc],['Out',out],['Kept',inc-out]])+`<p>${inc>out?'Good job, you kept money this week.':'You spent as much as or more than you got.'}${top?' Biggest expense: '+esc(top[0])+'.':''}</p>`:'Add entries to see your week.';
+const price=+$('buy').value,kept=g.target-left,plan=Math.max(0,kept)/Math.max(7,(now-day(g.start))/DAY);
+$('buyout').textContent=!(price>0)?'Enter a price to see the effect.':price>kept?'That’s more than you have saved.':plan>0?`Buying it sets you back about ${Math.ceil(price/plan)} days at your saving pace.`:'';
+const others=S.g.map((x,i)=>[x,i]).filter(([x,i])=>i!=S.i&&!x.arch);$('mto').innerHTML=others.map(([x,i])=>`<option value="${i}">${esc(x.name)}</option>`).join('')||'<option value="">Make another goal first</option>';
+}
+const other=()=>S.g.findIndex((x,i)=>i!=S.i&&!x.arch);
+$('arch').onclick=()=>{const j=other();if(j<0)return toast('Make another goal first');const old=JSON.stringify(S);G().arch=true;S.i=j;save();load();toast('Goal archived',old)};
+$('delg').onclick=()=>{const j=other();if(j<0)return toast('Make another goal first');const old=JSON.stringify(S),gone=S.i;S.i=j>gone?j-1:j;S.g.splice(gone,1);save();load();toast('Goal deleted',old)};
+$('move').onclick=()=>{const amt=+$('mamt').value,to=S.g[$('mto').value],have=(+G().have||0)+net(all().filter(e=>e.date<=today));
+if(!$('mto').value||!(amt>0)||amt>have)return toast('Enter an amount you have saved');const old=JSON.stringify(S),mv=Date.now();
+G().e.push({type:-1,amt,date:today,cat:'Moved to '+to.name,mv});to.e.push({type:1,amt,date:today,src:'Moved from '+G().name,mv});$('mamt').value='';save();draw();toast('Money moved',old)};
+$('mk').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select();navigator.clipboard?.writeText($('bk').value).then(()=>toast('Backup copied'),()=>toast('Copy the selected text'))};
+$('rs').onclick=()=>{try{const n=JSON.parse($('bk').value);if(!n.g[n.i].e)throw 0;const old=JSON.stringify(S);S=n;save();load();toast('Backup restored',old)}catch(x){toast('That backup text isn’t valid')}};
+$('buy').oninput=draw;
+clear();chips();load();tab('home');if(first){$('welcome').hidden=false;step()}
+</script></body></html>
